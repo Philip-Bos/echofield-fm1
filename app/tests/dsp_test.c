@@ -389,6 +389,37 @@ int main(int argc, char **argv)
         CHECK(!off, "PULSE off the clock's grid on %d of 8 beats", off);
         c->ext_bpm = 0.0f;
     }
+    /* MIDI clock: the oracle moves on its beats, counted in quarter notes, so a faster clock moves it in fewer (#11).
+     * The beats come 0.1 s apart whatever the tempo: the oracle counts them, the tempo only says how many */
+    {
+        int b, t, between = 0, slow = 0, fast = 0;
+        for (t = 0; t < 2; t++) {
+            uint8_t m0;
+            defaults(c);
+            c->play = 1;
+            c->p[P_OR_ON] = 1.0f;
+            c->p[P_OR_ACTIVITY] = 1.0f;          /* a move every 0.6..1.8 s on its own time */
+            c->ext_bpm = t ? 240.0f : 60.0f;
+            c->ext_beat = 0;
+            c->ext_beat_seq++;
+            run(0.1f);
+            m0 = ef_meter()->oracle_moves;
+            for (b = 1; b <= 64; b++) {
+                uint8_t m;
+                m = ef_meter()->oracle_moves;
+                run(0.09f);
+                between += ef_meter()->oracle_moves != m;
+                c->ext_beat = (uint32_t)b;
+                c->ext_beat_seq++;
+                run(0.01f);
+            }
+            *(t ? &fast : &slow) = (uint8_t)(ef_meter()->oracle_moves - m0);
+        }
+        CHECK(!between, "the oracle moved between the clock's beats %d times", between);
+        CHECK(slow >= 24 && fast <= 20 && fast >= 4, "the oracle's moves in 64 beats: %d at 60 BPM, %d at 240", slow, fast);
+        printf("oracle on a clock: %d moves in 64 beats at 60 BPM, %d at 240\n", slow, fast);
+        c->ext_bpm = 0.0f;
+    }
     printf(fails ? "dsp_test: %d FAILED\n" : "dsp_test: all passed\n", fails);
     return fails != 0;
 }

@@ -251,6 +251,8 @@ export function init() {
   <h2>MIDI</h2>
   <p>Notes in over USB and the 3.5 mm jack play the keys; the keys send notes out. Set the channel in <b>GLO</b>.
   CC 64 holds notes, CC 102 changes the mode, 103 freeze, 104 play, Program Change loads a preset (0–15 yours, then the factory's).
+  A MIDI clock in (24 PPQN, either port) is followed: START, CONTINUE and STOP play and stop the sound, and PULSE, the
+  delay and the oracle's note changes keep its tempo.
   These CCs move the knobs:</p>
   <table><tr><th>CC</th><th>Knob</th></tr>${ccs}</table>
   <h3>Licences</h3>

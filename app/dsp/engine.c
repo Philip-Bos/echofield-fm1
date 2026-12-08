@@ -93,6 +93,8 @@ typedef struct {
     float timer, glide_cur, glide_target;
     float bloom, scatter_burst, rev_swell, octave_flick, hush;
     int chord[4], nchord, bass_deg, last_scale, last_drone, on;
+    int beats_left;                      /* on a MIDI clock: quarter notes to the next move */
+    uint32_t beat_seen;
 } oracle_t;
 
 typedef struct {
@@ -402,13 +404,25 @@ static void oracle_update(float dt)
         int range = (int)sm[P_OR_RANGE], d;
         const scale_t *sc = &SCALES[si];
         float act = sm[P_OR_ACTIVITY], amb = sm[P_OR_AMBIG], p;
+        int clocked = ctl.ext_bpm > 0.0f, due;
         o->timer -= dt;
         if (si != o->last_scale || drone != o->last_drone) {
             o->timer = 0.0f;
+            o->beats_left = 0;
             o->last_scale = si;
             o->last_drone = drone;
         }
-        if (o->timer <= 0.0f) {
+        /* on a MIDI clock the moves fall on its beats (#11): the next is counted in quarter notes, so they follow its
+         * tempo; on its own time, in seconds */
+        if (clocked) {
+            due = 0;
+            if (ctl.ext_beat_seq != o->beat_seen) {
+                o->beat_seen = ctl.ext_beat_seq;
+                due = --o->beats_left <= 0;
+            }
+        } else
+            due = o->timer <= 0.0f;
+        if (due) {
             float w[7], tot = 0.0f, r, mean;
             int pick = 0, oct = 0, b, third;
             for (d = 0; d < sc->n; d++) {
@@ -453,6 +467,17 @@ static void oracle_update(float dt)
             meter.oracle_note = (int8_t)(scale_semi(sc, pick) + (int)sm[P_OR_ROOT]);
             mean = lerpf(14.0f, 1.2f, act) * (drone ? 3.0f : 1.0f);
             o->timer = mean * (0.5f + rndf());
+            meter.oracle_moves++;
+            if (clocked) {
+                /* as many beats as those seconds at the clock's tempo, to the nearest 1, 2, 4 ... 64; from 4 on, the
+                 * next move on a bar line (counted from START) */
+                float beats = o->timer * ctl.ext_bpm / 60.0f;
+                int n = 1, now = (int)ctl.ext_beat, q;
+                while (n < 64 && beats > (float)n * 1.414f)
+                    n <<= 1;
+                q = n < 4 ? n : 4;
+                o->beats_left = (now + n) / q * q - now;
+            }
         }
         p = fm_powf(act, 1.5f) * 0.35f * dt * (drone ? 0.3f : 1.0f);
         if (rndf() < p) {

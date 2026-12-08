@@ -1,0 +1,19 @@
+# MIDI CC in: CC 0 (Bank Select, sent by keyboards such as the KeyStep 37) changes nothing; a mapped CC its parameter (#8)
+wait 1500
+expect p.start 0
+expect p.end 100
+expect p.position 35
+expect mode 0
+midi B0 00 7F
+midi B0 00 40
+midi B0 20 05
+wait 100
+expect p.start 0
+expect p.end 100
+expect p.tape_wow 40
+expect p.filter_type 0
+expect p.position 35
+expect mode 0
+midi B0 0E 7F
+wait 100
+expect p.position 100

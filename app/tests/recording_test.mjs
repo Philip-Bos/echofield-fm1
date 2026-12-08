@@ -40,6 +40,12 @@ try {
     return r.result?.result?.value;
   };
   const click = (sel) => js(`document.querySelector(${JSON.stringify(sel)}).click()`);
+  // a condition polled until it holds (or ms pass): page loads and inputs opening take longer on a busy computer
+  const until = async (expr, ms = 8000) => {
+    for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(100))
+      if (await js(expr).catch(() => false)) return true;
+    return false;
+  };
   const shot = async (name, sel) => {
     if (!SHOTS) return;
     await js(`document.getElementById("tk-msg").textContent = ""`);   // the fake input is no FM-1: its warning, not shown
@@ -54,13 +60,13 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   if (SHOTS) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
   await send("Page.navigate", { url: URL0 + "#samples" });
-  await sleep(1500);
+  await until(`return !!document.getElementById("rec-on")`);
+  await sleep(300);
 
   // ---- the Samples page: record one
   await js(`document.getElementById("rec-wait").checked = false`);
   await click("#rec-on");
-  await sleep(1500);
-  check(await js(`return !document.getElementById("rec-live").hidden`), "samples: the input opens");
+  check(await until(`return !document.getElementById("rec-live").hidden`), "samples: the input opens");
   check(await js(`return document.getElementById("rec-in").options.length > 0`), "samples: the inputs are listed");
   await click("#rec-go");
   await sleep(2200);

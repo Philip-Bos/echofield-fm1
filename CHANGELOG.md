@@ -1,5 +1,14 @@
 # Changelog
 
+## Next
+
+- **Bank Select no longer scrambles the sound** (#8). MIDI CC 0 (Bank Select, which keyboards such as the Arturia
+  KeyStep 37 send) set every parameter that has no CC of its own at once: START and END, the tape's WOW, FLUTTER,
+  AGE and HISS, FILTER, the ORACLE, the mode and more. CC 0 now changes nothing.
+- **The DRIFT ORACLE follows a MIDI clock** (#11). With a clock coming in (over USB or the 3.5 mm jack), the oracle's
+  new notes and chords fall on the clock's beats, longer ones on its bar lines, and a faster clock moves it faster.
+  ACTIVITY still sets how often it moves; without a clock it keeps its own time, as before.
+
 ## The companion and the flasher, 17 November 2026
 
 - **What's new in the companion follows this changelog** (it had stopped at 0.2.7): the newest versions first, the

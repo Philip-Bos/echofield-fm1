@@ -738,8 +738,8 @@ static void midi_note_out(int on, uint32_t note, uint32_t vel)
 
 /* ================================================================ MIDI clock in
  * 24 PPQN clock, START, CONTINUE and STOP from a host (FM-1 Relay, a DAW, another FM-1's sequencer). START and STOP
- * play and stop the endless sound; the tempo, measured a quarter note at a time, puts PULSE and the delay on the
- * clock's grid (engine.c). Half a second without a clock and ECHOFIELD keeps its own time again. The quarter note is
+ * play and stop the endless sound; the tempo, measured a quarter note at a time, puts PULSE, the delay and the
+ * oracle's moves on the clock's grid (engine.c). Half a second without a clock and ECHOFIELD keeps its own time again. The quarter note is
  * timed in device milliseconds (plat_ms: 0.2 % at 120 BPM, smoothed), which every host keeps as the FM-1 does;
  * plat_ticks24 is the computer's own clock in a host, which runs the device in bursts. */
 static struct {
@@ -833,7 +833,7 @@ static void midi_in(void)
                 play_set(d2 >= 64u);
             else
                 for (i = 0; i < P_COUNT; i++)
-                    if (PI[i].cc == d1) {
+                    if (PI[i].cc && PI[i].cc == d1) {   /* (cc 0: none; CC 0 is Bank Select, #8) */
                         const pinfo_t *p = &PI[i];
                         param_set(i, p->min + (p->max - p->min) * (float)d2 / 127.0f, 1);
                     }
@@ -2535,6 +2535,15 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 
 int app_expect(const char *what, int *got)
 {
+    if (what[0] == 'p' && what[1] == '.') {   /* p.KEY: a parameter's value x 100 */
+        int i;
+        for (i = 0; i < P_COUNT; i++)
+            if (!strcmp(what + 2, PI[i].key)) {
+                *got = (int)(pv[i] * 100.0f + (pv[i] < 0.0f ? -0.5f : 0.5f));
+                return 1;
+            }
+        return 0;
+    }
     if (!strcmp(what, "mode"))
         *got = (int)pv[P_MODE];
     else if (!strcmp(what, "play"))

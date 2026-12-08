@@ -97,6 +97,7 @@ typedef struct {
     uint8_t center, spread, head;        /* 0..255 of the sample: the playhead, the scatter band, TAPE's head */
     int8_t oracle_note;                  /* bass note, semitones (0 = root) */
     uint8_t oracle_event;                /* bumped at each chance event; its name below */
+    uint8_t oracle_moves;                /* bumped at each new bass note and chord */
     char oracle_name[16];
     uint8_t pulse_step;                  /* PULSE: the step playing */
     uint16_t pulse_pat;                  /* PULSE: the euclidean pattern */
